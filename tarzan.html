@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مغامرات طرزان في الأدغال</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #2ecc71;
+            --secondary: #e74c3c;
+            --accent: #f39c12;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --jungle-dark: #1a5f23;
+            --jungle-medium: #27ae60;
+            --jungle-light: #2ecc71;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--jungle-dark), var(--jungle-medium));
+            color: var(--light);
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* الشاشات */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(44, 62, 80, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+            transition: all 0.5s ease;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+        }
+
+        /* شاشة البداية */
+        .title {
+            font-size: 4.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+            animation: titleGlow 3s infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { text-shadow: 0 0 20px rgba(46, 204, 113, 0.7); }
+            100% { text-shadow: 0 0 30px rgba(243, 156, 18, 0.9); }
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            margin-bottom: 40px;
+            color: var(--light);
+            opacity: 0.9;
+        }
+
+        /* الأزرار */
+        .btn {
+            background: linear-gradient(45deg, var(--primary), var(--jungle-medium));
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: translateX(-100%);
+        }
+
+        .btn:hover::after {
+            transform: translateX(100%);
+            transition: transform 0.6s ease;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, var(--accent), var(--secondary));
+        }
+
+        /* منطقة اللعبة */
+        #gameArea {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(160deg, #1a5f23, #0d3b1a, #1a5f23);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* واجهة اللعبة */
+        #gameUI {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            left: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat i {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        /* شاشة الإعدادات */
+        .settings-panel {
+            background: rgba(44, 62, 80, 0.9);
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 60%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--light);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* تأثيرات الخلفية */
+        .bg-effects {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .floating {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 15s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-1000px) rotate(720deg); }
+        }
+
+        /* شاشة النهاية */
+        .result {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, var(--accent), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .score-display {
+            font-size: 5rem;
+            font-weight: 800;
+            margin: 20px 0;
+            color: var(--accent);
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* تأثيرات النص */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* شريط التقدم */
+        .progress-bar {
+            width: 80%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* تأثيرات الحركة */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bounce {
+            animation: bounce 2s infinite;
+        }
+
+        /* تأثيرات التدوير */
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .rotate {
+            animation: rotate 10s infinite linear;
+        }
+
+        /* تأثيرات التموج */
+        .ripple {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ripple::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .ripple:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- تأثيرات الخلفية -->
+        <div class="bg-effects" id="bgEffects"></div>
+
+        <!-- شاشة البداية -->
+        <div class="screen" id="startScreen">
+            <h1 class="title">مغامرات طرزان</h1>
+            <h2 class="subtitle">في أعماق الأدغال</h2>
+            <div class="pulse">
+                <button class="btn" id="startBtn">
+                    <i class="fas fa-play"></i> ابدأ المغامرة
+                </button>
+            </div>
+            <button class="btn btn-secondary" id="settingsBtn">
+                <i class="fas fa-cog"></i> الإعدادات
+            </button>
+            <button class="btn btn-secondary" id="aboutBtn">
+                <i class="fas fa-info-circle"></i> عن اللعبة
+            </button>
+            
+            <div class="progress-bar">
+                <div class="progress" id="loadingProgress"></div>
+            </div>
+            <p>جاري تحميل المغامرة...</p>
+        </div>
+
+        <!-- شاشة الإعدادات -->
+        <div class="screen hidden" id="settingsScreen">
+            <h1 class="title">الإعدادات</h1>
+            <div class="settings-panel">
+                <div class="setting-item">
+                    <span>مستوى الصعوبة</span>
+                    <select id="difficulty">
+                        <option value="easy">سهل</option>
+                        <option value="medium">متوسط</option>
+                        <option value="hard">صعب</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <span>مستوى الصوت</span>
+                    <input type="range" min="0" max="100" value="80" class="slider" id="volume">
+                </div>
+                <div class="setting-item">
+                    <span>جودة الرسومات</span>
+                    <input type="range" min="1" max="3" value="2" class="slider" id="graphics">
+                </div>
+                <div class="setting-item">
+                    <span>التحكم باللمس</span>
+                    <label class="switch">
+                        <input type="checkbox" id="touchControl" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+            <button class="btn" id="backBtn">
+                <i class="fas fa-arrow-right"></i> العودة
+            </button>
+        </div>
+
+        <!-- شاشة المعلومات -->
+        <div class="screen hidden" id="aboutScreen">
+            <h1 class="title">عن اللعبة</h1>
+            <div class="settings-panel">
+                <p>انطلق في مغامرة مثيرة في أعماق الأدغال!</p>
+                <p>ساعد طرزان في تجنب الحيوانات المفترسة والأفخاخ</p>
+                <p>واجمع أكبر قدر ممكن من الفواكه اللذيذة.</p>
+                <br>
+                <p>🎮 عناصر التحكم:</p>
+                <p>← → للحركة | Space للقفز | Shift للهجوم</p>
+                <br>
+                <p>تم تطوير اللعبة باستخدام HTML5 و JavaScript</p>
+            </div>
+            <button class="btn" id="aboutBackBtn">
+                <i class="fas fa-arrow-right"></i> العودة
+            </button>
+        </div>
+
+        <!-- منطقة اللعبة -->
+        <div id="gameArea" class="hidden">
+            <canvas id="gameCanvas"></canvas>
+            
+            <!-- واجهة اللعبة -->
+            <div id="gameUI">
+                <div class="stats">
+                    <div class="stat">
+                        <i class="fas fa-heart"></i>
+                        <span id="health">100</span>
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-apple-alt"></i>
+                        <span id="score">0</span>
+                    </div>
+                    <div class="stat">
+                        <i class="fas fa-gem"></i>
+                        <span id="level">1</span>
+                    </div>
+                </div>
+                
+                <button class="btn btn-secondary" id="pauseBtn">
+                    <i class="fas fa-pause"></i> إيقاف
+                </button>
+            </div>
+        </div>
+
+        <!-- شاشة النهاية -->
+        <div class="screen hidden" id="gameOverScreen">
+            <h1 class="result" id="resultText">انتهت اللعبة!</h1>
+            <div class="score-display" id="finalScore">0</div>
+            <p>الفواكه التي جمعتها: <span id="fruitsCollected">0</span></p>
+            <p>المستوى الذي وصلت إليه: <span id="levelReached">1</span></p>
+            
+            <button class="btn" id="restartBtn">
+                <i class="fas fa-redo"></i> العب مرة أخرى
+            </button>
+            <button class="btn btn-secondary" id="menuBtn">
+                <i class="fas fa-home"></i> القائمة الرئيسية
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // إنشاء تأثيرات الخلفية
+        function createBackgroundEffects() {
+            const effectsContainer = document.getElementById('bgEffects');
+            const colors = ['rgba(46, 204, 113, 0.2)', 'rgba(243, 156, 18, 0.2)', 'rgba(231, 76, 60, 0.2)', 'rgba(52, 152, 219, 0.2)'];
+            
+            for (let i = 0; i < 15; i++) {
+                const floating = document.createElement('div');
+                floating.className = 'floating';
+                floating.style.width = `${Math.random() * 100 + 20}px`;
+                floating.style.height = floating.style.width;
+                floating.style.background = colors[Math.floor(Math.random() * colors.length)];
+                floating.style.left = `${Math.random() * 100}%`;
+                floating.style.top = `${Math.random() * 100 + 100}%`;
+                floating.style.animationDelay = `${Math.random() * 10}s`;
+                floating.style.animationDuration = `${Math.random() * 20 + 10}s`;
+                effectsContainer.appendChild(floating);
+            }
+        }
+
+        // محاكاة تحميل اللعبة
+        function simulateLoading() {
+            let progress = 0;
+            const progressBar = document.getElementById('loadingProgress');
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                }
+                progressBar.style.width = `${progress}%`;
+            }, 200);
+        }
+
+        // إدارة الشاشات
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // تهيئة الأحداث
+        document.addEventListener('DOMContentLoaded', () => {
+            createBackgroundEffects();
+            simulateLoading();
+            
+            // أحداث الأزرار
+            document.getElementById('startBtn').addEventListener('click', () => {
+                showScreen('gameArea');
+                startGame();
+            });
+            
+            document.getElementById('settingsBtn').addEventListener('click', () => {
+                showScreen('settingsScreen');
+            });
+            
+            document.getElementById('aboutBtn').addEventListener('click', () => {
+                showScreen('aboutScreen');
+            });
+            
+            document.getElementById('backBtn').addEventListener('click', () => {
+                showScreen('startScreen');
+            });
+            
+            document.getElementById('aboutBackBtn').addEventListener('click', () => {
+                showScreen('startScreen');
+            });
+            
+            document.getElementById('pauseBtn').addEventListener('click', () => {
+                // هنا سيتم إضافة وظيفة الإيقاف المؤقت
+                showScreen('startScreen');
+            });
+            
+            document.getElementById('restartBtn').addEventListener('click', () => {
+                showScreen('gameArea');
+                startGame();
+            });
+            
+            document.getElementById('menuBtn').addEventListener('click', () => {
+                showScreen('startScreen');
+            });
+        });
+
+        // بدء اللعبة (محاكاة)
+        function startGame() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // تعيين حجم الكانفاس
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            // تحديث واجهة اللعبة
+            let health = 100;
+            let score = 0;
+            let level = 1;
+            
+            // محاكاة اللعبة
+            function gameLoop() {
+                // رسم الخلفية
+                ctx.fillStyle = '#1a5f23';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // رسم النص التوضيحي
+                ctx.fillStyle = 'white';
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('اللعبة قيد التطوير', canvas.width / 2, canvas.height / 2);
+                ctx.font = '20px Arial';
+                ctx.fillText('سيتم إضافة رسومات طرزان والأعداء قريباً', canvas.width / 2, canvas.height / 2 + 40);
+                
+                // تحديث الإحصائيات (عشوائي للعرض)
+                document.getElementById('health').textContent = Math.max(0, health);
+                document.getElementById('score').textContent = score;
+                document.getElementById('level').textContent = level;
+                
+                // محاكاة تغيير القيم
+                health -= 0.1;
+                score += 1;
+                
+                if (health <= 0) {
+                    endGame();
+                    return;
+                }
+                
+                requestAnimationFrame(gameLoop);
+            }
+            
+            function endGame() {
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('fruitsCollected').textContent = Math.floor(score / 10);
+                document.getElementById('levelReached').textContent = level;
+                showScreen('gameOverScreen');
+            }
+            
+            gameLoop();
+        }
+    </script>
+</body>
+</html>
